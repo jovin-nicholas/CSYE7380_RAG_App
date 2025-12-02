@@ -1,0 +1,13 @@
+streamlit
+pandas
+numpy
+scikit-learn
+matplotlib
+yahooquery
+yahoo_fin
+langchain
+langchain-community
+faiss-cpu
+sentence-transformers
+transformers
+torch
