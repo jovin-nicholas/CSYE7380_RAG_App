@@ -19,7 +19,7 @@ class RAGEngine:
         self._initialize_vector_store()
 
     def _initialize_llm(self):
-        model_id = "google/flan-t5-small"
+        model_id = "google/flan-t5-base"
         tokenizer = AutoTokenizer.from_pretrained(model_id)
         model = AutoModelForSeq2SeqLM.from_pretrained(model_id)
         
@@ -51,18 +51,12 @@ class RAGEngine:
                         if 'labels' in df.columns:
                             meta['label'] = row['labels']
                         documents.append(Document(page_content=text, metadata=meta))
+                    print(f"Loaded {len(documents)} documents from CSV.")
                 else:
                     print("CSV missing required columns 'questions' and 'answers'")
             except Exception as e:
                 print(f"Error loading CSV: {e}")
         
-        # Fallback to hardcoded if CSV fails or is empty (optional, but good for robustness)
-        if not documents:
-            from peter_lynch_data import peter_lynch_qa
-            for item in peter_lynch_qa:
-                text = f"Question: {item['question']}\nAnswer: {item['answer']}"
-                documents.append(Document(page_content=text, metadata={"source": "Peter Lynch QA Default"}))
-            
         self.vector_store = FAISS.from_documents(documents, self.embeddings)
 
     def add_stock_data_to_knowledge_base(self, df):
@@ -84,7 +78,7 @@ class RAGEngine:
             return "Vector Store not initialized."
             
         # Retrieve relevant documents
-        docs = self.vector_store.similarity_search(query, k=3)
+        docs = self.vector_store.similarity_search(query, k=5)
         context = "\n\n".join([d.page_content for d in docs])
         
         # Construct prompt
@@ -92,7 +86,6 @@ class RAGEngine:
         
         try:
             # Invoke LLM
-            # HuggingFacePipeline usually supports invoke or direct call
             response = self.llm.invoke(prompt)
             return response
         except Exception as e:
